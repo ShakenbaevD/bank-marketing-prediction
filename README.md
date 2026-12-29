@@ -1,40 +1,42 @@
-# Task 3 — Midterm Project
+# Bank marketing prediction
 
-Starter files for **Task 3** (graded, 50 points, project with defence, due Sunday 18 October 2026, 23:59 Canvas
-time, UTC+5) of *Machine Learning (Python)*, MOP 3231, Narxoz University.
+**If a call centre can reach only 10% of its list, whom should it call?** I ranked clients by their likelihood of accepting a term deposit offer, using only information available before the call.
 
-The task text, the pipeline blueprint, what to submit, the defence and the grading table are in the handout in the
-**Week 07** module in Canvas. This repository holds only the files you start from; it has no instructions of its own
-beyond the setup below.
+[Open the notebook](shakenbayev_task3.ipynb) · [Read the evaluation](REPORT.md) · [Inspect predictions](predictions.csv)
 
-## What is here
+## Results at a 10% contact budget
 
-| File | What it is |
-|---|---|
-| `data/train.csv` | 32,940 labelled rows: `id`, 20 features (including `duration`) and the target `y` (`yes` / `no`) |
-| `data/test.csv` | 8,236 rows to score: `id` and 19 features. It has no `y`, and no `duration` |
-| `requirements.txt` | Pinned library versions your model is saved and loaded with. Do not change them |
-| `.gitignore` | Keeps your virtual environment and notebook checkpoints out of git |
+On a holdout of **6,588 clients**, the model ranked 330 of 742 subscribers in the first 659 places. Randomly selecting the same number of clients would yield about 74 subscribers on average.
 
-## How to start
+| Metric | Holdout result |
+| --- | ---: |
+| Subscription rate across all clients | 11.26% |
+| Precision among 659 selected clients | 50.08% |
+| Recall among 742 subscribers | 44.47% |
+| Lift over random selection | 4.45× |
+| ROC AUC | 0.7901 |
+| Average precision | 0.4581 |
 
-You do not push to this repository. You make **your own** repository and submit the URL of its final commit in Canvas.
+The ranking concentrates likely subscribers, but the contact limit still leaves **412 subscribers** outside the shortlist. This is a prediction exercise. It does not estimate whether a call caused someone to subscribe.
 
-1. Download this repository as a ZIP (**Code → Download ZIP**) and unzip it into a new folder named
-   `lastname_ML_task_3`.
-2. Create the virtual environment and install the pinned libraries. You need **Python 3.11, 3.12, 3.13 or 3.14**
-   (check with `python3 --version`; on Windows `python --version`):
+## Modeling decisions
 
-   ```bash
-   cd lastname_ML_task_3
-   python3 -m venv .lastname_ML_task_3
-   source .lastname_ML_task_3/bin/activate      # Windows PowerShell: .lastname_ML_task_3\Scripts\Activate.ps1
-   pip install -r requirements.txt
-   ```
+1. **Avoid leakage.** I excluded call duration, which becomes known only after the conversation, and the row identifier.
+2. **Select a model.** I reserved 20% of the labeled data, then compared logistic regression, k-nearest neighbors and random forests using five stratified folds on the remaining data. Each fold fitted its own preprocessing pipeline.
+3. **Evaluate once.** I scored the selected random forest on the holdout before refitting it on all 32,940 labeled rows. The separate 8,236-row test file has no labels.
 
-3. Work in a notebook called `lastname_task3.ipynb` in the root of the folder, next to `data/`.
-4. `git init`, commit as you go, push to your own GitHub repository and submit the final commit URL.
-   What must be in the repository, and how the saved model is loaded, is in the handout.
+## Run the notebook
+
+Use Python 3.12 in a fresh virtual environment. From the repository root, run
+
+```bash
+python -m pip install -r requirements.txt jupyterlab
+python -m jupyter lab
+```
+
+Run all cells in `shakenbayev_task3.ipynb` in order. The last cell writes `model.joblib` and `predictions.csv`. Each prediction includes the client ID, shortlist flag and score. The shortlist contains 824 clients in the unlabeled test file.
+
+*Machine learning coursework at Narxoz University · Diyar Shakenbayev*
 
 ## The data
 
@@ -45,12 +47,14 @@ Repository, licensed under
 > Moro, S., Rita, P., & Cortez, P. (2014). Bank Marketing [Dataset]. UCI Machine Learning Repository.
 > https://doi.org/10.24432/C5K306
 
-Original paper: Moro, S., Cortez, P. & Rita, P. (2014), *A Data-Driven Approach to Predict the Success of Bank
+Original paper — Moro, S., Cortez, P. & Rita, P. (2014), *A Data-Driven Approach to Predict the Success of Bank
 Telemarketing*, Decision Support Systems, https://doi.org/10.1016/j.dss.2014.03.001
 
-**Changes made to the original file:** the 12 exact duplicate rows were dropped; the rest was split at random
-(stratified on `y`, fixed seed) into 80 % `train.csv` and 20 % `test.csv`; a shuffled integer `id` was added as the
-first column; `y` and `duration` were removed from `test.csv`. Nothing else was changed: the `unknown` values, the
+**Course dataset preparation**
+
+The course authors removed 12 exact duplicates and split the remaining rows at random
+(stratified on `y`, fixed seed) into 80 % `train.csv` and 20 % `test.csv`. They added a shuffled integer `id` as the
+first column and removed `y` and `duration` from `test.csv`. The `unknown` values, the
 `pdays = 999` value and the column names are as in the source.
 
 This is a teaching dataset, not evidence about real banks or clients.
